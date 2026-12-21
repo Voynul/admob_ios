@@ -65,6 +65,7 @@ class AdMobNativeCustomMuteThisAdViewController: UIViewController, UIPickerViewD
       let adView = nibObjects.first as? NativeAdView
     else {
       assert(false, "Could not load nib file for adView")
+      return
     }
     pickerView.delegate = self
     pickerView.dataSource = self
