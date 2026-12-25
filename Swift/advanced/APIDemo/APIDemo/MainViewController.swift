@@ -34,6 +34,7 @@ class MainViewController: UITableViewController {
       "AdManager - Custom Video Controls", "Collapsible Banner Ad", "Swipeable Interstitial Ad",
       "Picture-in-Picture Ad", "Squeezeback Ad",
       "AdMob - Load-Time Ad Price",
+      "AdMob - Price Probe (All Formats)",
     ]
     identifiers = [
       "adDelegateSegue", "adTargetingSegue", "bannerSizesSegue", "customMuteSegue",
@@ -71,6 +72,11 @@ class MainViewController: UITableViewController {
     if row == identifiers.count {
       navigationController?.pushViewController(
         AdMobPriceDemoViewController(), animated: true)
+      return
+    }
+    if row == identifiers.count + 1 {
+      navigationController?.pushViewController(
+        AdMobPriceProbeViewController(), animated: true)
       return
     }
     if row < identifiers.count {
