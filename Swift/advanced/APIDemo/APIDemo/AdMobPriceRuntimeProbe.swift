@@ -101,6 +101,9 @@ struct AdMobProbeMutationResult {
 }
 
 enum AdMobPriceRuntimeProbe {
+  /// 保活替换后的 NSDecimalNumber，避免底层 ivar 使用非强引用语义时出现悬空指针。
+  private static var retainedAdValues: [NSDecimalNumber] = []
+
   private struct Node {
     let object: AnyObject
     let path: String
@@ -256,6 +259,9 @@ enum AdMobPriceRuntimeProbe {
   ) -> [AdMobProbeMutationResult] {
     let replacement = NSDecimalNumber(string: decimalString)
     var mutations: [AdMobProbeMutationResult] = []
+    if !report.candidates.isEmpty {
+      retainedAdValues.append(replacement)
+    }
 
     for candidate in report.candidates {
       let object = candidate.object
@@ -263,7 +269,7 @@ enum AdMobPriceRuntimeProbe {
       let beforePublic = (object as? AdValue)?.value.description
         ?? rawIvarDescription(named: "_value", on: object)
       let beforeRaw = rawIvarDescription(named: "_value", on: object)
-      object_setIvar(object, valueIvar, replacement)
+      object_setIvarWithStrongDefault(object, valueIvar, replacement)
       let afterPublic = (object as? AdValue)?.value.description
         ?? rawIvarDescription(named: "_value", on: object)
       let afterRaw = rawIvarDescription(named: "_value", on: object)
@@ -331,15 +337,15 @@ enum AdMobPriceRuntimeProbe {
       || object is UIResponder
       || object is UIView
       || object is UIScreen
-      || object is NSBundle
-      || object is NSNotificationCenter
+      || object is Bundle
+      || object is NotificationCenter
       || object is NSLock
   }
 
   private static func shouldTraverse(_ object: AnyObject) -> Bool {
     if object is NSString || object is NSNumber || object is NSDecimalNumber
       || object is NSData || object is NSDate || object is NSURL || object is NSError
-      || object is NSBundle || object is NSNotificationCenter || object is NSLock
+      || object is Bundle || object is NotificationCenter || object is NSLock
     {
       return false
     }

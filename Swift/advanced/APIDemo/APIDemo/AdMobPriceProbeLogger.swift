@@ -21,26 +21,29 @@ final class AdMobPriceProbeLogger {
   }
 
   func log(_ message: String) {
+    logLines([message])
+  }
+
+  /// 批量日志只打开一次文件并按顺序写入，降低大量对象图日志丢失的概率。
+  func logLines(_ messages: [String]) {
+    guard !messages.isEmpty else { return }
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     let timestamp = formatter.string(from: Date())
     let thread = Thread.isMainThread ? "main" : "bg"
-    let line = "[\(timestamp)] [\(thread)] [AdMobProbe] \(message)"
-    NSLog("%@", line)
+    let lines = messages.map { "[\(timestamp)] [\(thread)] [AdMobProbe] \($0)" }
+    for line in lines {
+      NSLog("%@", line)
+    }
+    let payload = (lines.joined(separator: "\n") + "\n").data(using: .utf8)
 
-    queue.async { [fileURL] in
-      guard let data = (line + "\n").data(using: .utf8) else { return }
+    queue.async { [fileURL, payload] in
+      guard let payload else { return }
       if let handle = try? FileHandle(forWritingTo: fileURL) {
         defer { try? handle.close() }
         _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: data)
+        try? handle.write(contentsOf: payload)
       }
-    }
-  }
-
-  func logLines(_ lines: [String]) {
-    for line in lines {
-      log(line)
     }
   }
 }

@@ -166,7 +166,7 @@ final class AdMobPriceProbeViewController: UIViewController {
 
     addSectionTitle("Standard ad formats")
     addButtonRow([
-      makeLoadButton("Banner", #selector(loadBanner)),
+      makeLoadButton("Banner", #selector(loadStandardBanner)),
       makeLoadButton("Interstitial", #selector(loadInterstitial)),
     ])
     addButtonRow([
@@ -267,13 +267,21 @@ final class AdMobPriceProbeViewController: UIViewController {
     let info = Bundle.main.infoDictionary
     let shortVersion = info?["CFBundleShortVersionString"] as? String ?? "unknown"
     let build = info?["CFBundleVersion"] as? String ?? "unknown"
+    let bundleID = Bundle.main.bundleIdentifier ?? "unknown"
     let os = ProcessInfo.processInfo.operatingSystemVersionString
+    let process = ProcessInfo.processInfo
+    let device = UIDevice.current
     let sdk = MobileAds.shared.versionNumber
 
     record(
-      "session.start appVersion=\(shortVersion) build=\(build) os=\(os) "
+      "session.start bundleID=\(bundleID) appVersion=\(shortVersion) build=\(build) os=\(os) "
         + "sdk=\(sdk) mutationDefault=\(mutationSwitch.isOn) "
         + "mutationTarget=\(mutationTarget)")
+    record(
+      "session.device model=\(device.model) systemName=\(device.systemName) "
+        + "systemVersion=\(device.systemVersion) deviceName=\(device.name) "
+        + "processorCount=\(process.processorCount) physicalMemory=\(process.physicalMemory) "
+        + "lowPowerMode=\(process.isLowPowerModeEnabled) thermalState=\(process.thermalState.rawValue)")
     record("session.logFile=\(logger.fileURL.path)")
     record(
       "session.nativePreload.supported=false "
@@ -297,8 +305,15 @@ final class AdMobPriceProbeViewController: UIViewController {
   }
 
   private func record(_ lines: [String]) {
+    logger.logLines(lines)
     for line in lines {
-      record(line)
+      if Thread.isMainThread {
+        appendUILog(line)
+      } else {
+        DispatchQueue.main.async { [weak self] in
+          self?.appendUILog(line)
+        }
+      }
     }
   }
 
@@ -350,11 +365,8 @@ final class AdMobPriceProbeViewController: UIViewController {
   }
 
   private func finishLoadFailure(_ format: ProbeFormat, error: Error) {
-    let nsError = error as NSError
     record(
-      "load.failed format=\(format.rawValue) domain=\(nsError.domain) "
-        + "code=\(nsError.code) description=\(nsError.localizedDescription) "
-        + "userInfo=\(nsError.userInfo)")
+      "load.failed format=\(format.rawValue) \(errorSummary(error))")
     stopCurrentPreloadIfNeeded()
     activeRequestFormat = nil
     activeMutationRequested = false
@@ -584,6 +596,12 @@ final class AdMobPriceProbeViewController: UIViewController {
     record(message)
   }
 
+  private func errorSummary(_ error: Error) -> String {
+    let nsError = error as NSError
+    return "domain=\(nsError.domain) code=\(nsError.code) "
+      + "description=\(nsError.localizedDescription) userInfo=\(nsError.userInfo)"
+  }
+
   @objc private func showLoadedAd() {
     record(
       "show.manual format=\(loadedFormat?.rawValue ?? "nil") "
@@ -607,7 +625,7 @@ final class AdMobPriceProbeViewController: UIViewController {
 
   // MARK: - Banner
 
-  @objc private func loadBanner() {
+  @objc private func loadStandardBanner() {
     loadBanner(format: .banner, collapsible: false)
   }
 
@@ -700,8 +718,10 @@ final class AdMobPriceProbeViewController: UIViewController {
             show: { [weak self, weak ad] in
               guard let self, let ad else { return }
               self.record("show.call format=rewarded adAddress=\(AdMobPriceRuntimeProbe.address(of: ad))")
-              ad.present(from: self) { [weak self] reward in
-                self?.record(
+              ad.present(from: self) { [weak self, weak ad] in
+                guard let self, let ad else { return }
+                let reward = ad.adReward
+                self.record(
                   "reward.earned format=rewarded amount=\(reward.amount) type=\(reward.type)")
               }
             })
@@ -765,8 +785,10 @@ final class AdMobPriceProbeViewController: UIViewController {
               self.record(
                 "show.call format=rewardedInterstitial "
                   + "adAddress=\(AdMobPriceRuntimeProbe.address(of: ad))")
-              ad.present(from: self) { [weak self] reward in
-                self?.record(
+              ad.present(from: self) { [weak self, weak ad] in
+                guard let self, let ad else { return }
+                let reward = ad.adReward
+                self.record(
                   "reward.earned format=rewardedInterstitial "
                     + "amount=\(reward.amount) type=\(reward.type)")
               }
@@ -1075,8 +1097,10 @@ final class AdMobPriceProbeViewController: UIViewController {
         show: { [weak self, weak ad] in
           guard let self, let ad else { return }
           self.record("show.call format=preloadedRewarded")
-          ad.present(from: self) { [weak self] reward in
-            self?.record(
+          ad.present(from: self) { [weak self, weak ad] in
+            guard let self, let ad else { return }
+            let reward = ad.adReward
+            self.record(
               "reward.earned format=preloadedRewarded amount=\(reward.amount) type=\(reward.type)")
           }
         })
@@ -1118,8 +1142,10 @@ final class AdMobPriceProbeViewController: UIViewController {
         show: { [weak self, weak ad] in
           guard let self, let ad else { return }
           self.record("show.call format=preloadedRewardedInterstitial")
-          ad.present(from: self) { [weak self] reward in
-            self?.record(
+          ad.present(from: self) { [weak self, weak ad] in
+            guard let self, let ad else { return }
+            let reward = ad.adReward
+            self.record(
               "reward.earned format=preloadedRewardedInterstitial "
                 + "amount=\(reward.amount) type=\(reward.type)")
           }
@@ -1175,7 +1201,7 @@ extension AdMobPriceProbeViewController: BannerViewDelegate {
   func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
     guard let format = activeBannerFormat else { return }
     record(
-      "banner.failed format=\(format.rawValue) description=\(error.localizedDescription)")
+      "banner.failed format=\(format.rawValue) \(errorSummary(error))")
     finishLoadFailure(format, error: error)
   }
 
@@ -1198,6 +1224,9 @@ extension AdMobPriceProbeViewController: BannerViewDelegate {
 
   func bannerViewDidDismissScreen(_ bannerView: BannerView) {
     logEvent("event.banner.didDismissScreen format=\(activeBannerFormat?.rawValue ?? "unknown")")
+    recordEventSnapshot(
+      stage: "banner.didDismissScreen.\(activeBannerFormat?.rawValue ?? "unknown")",
+      owner: bannerView)
   }
 }
 
@@ -1228,6 +1257,9 @@ extension AdMobPriceProbeViewController: FullScreenContentDelegate {
 
   func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
     logEvent("event.fullscreen.dismiss format=\(loadedFormat?.rawValue ?? "unknown")")
+    recordEventSnapshot(
+      stage: "fullscreen.dismiss.\(loadedFormat?.rawValue ?? "unknown")",
+      owner: ad as AnyObject)
     showButton.isEnabled = false
   }
 
@@ -1237,7 +1269,7 @@ extension AdMobPriceProbeViewController: FullScreenContentDelegate {
   ) {
     logEvent(
       "event.fullscreen.failed format=\(loadedFormat?.rawValue ?? "unknown") "
-        + "description=\(error.localizedDescription)")
+        + errorSummary(error))
   }
 }
 
@@ -1269,7 +1301,7 @@ extension AdMobPriceProbeViewController: AdLoaderDelegate, NativeAdLoaderDelegat
 
   func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: Error) {
     guard activeRequestFormat == .native else {
-      record("native.failed.stale description=\(error.localizedDescription)")
+      record("native.failed.stale \(errorSummary(error))")
       return
     }
     finishLoadFailure(.native, error: error)
@@ -1304,6 +1336,7 @@ extension AdMobPriceProbeViewController: NativeAdDelegate {
 
   func nativeAdDidDismissScreen(_ nativeAd: NativeAd) {
     logEvent("event.native.didDismissScreen")
+    recordEventSnapshot(stage: "native.didDismissScreen", owner: nativeAd)
   }
 
 }
@@ -1358,7 +1391,7 @@ extension AdMobPriceProbeViewController: PreloadDelegate {
     }
     record(
       "preload.callback.failed format=\(format.rawValue) preloadID=\(preloadID) "
-        + "description=\(error.localizedDescription)")
+        + errorSummary(error))
     finishLoadFailure(format, error: error)
   }
 
@@ -1418,6 +1451,9 @@ extension AdMobPriceProbeViewController: SwipeableInterstitialAdDelegate {
     _ swipeableInterstitialAd: SwipeableInterstitialAd
   ) {
     logEvent("event.swipeable.didDismissScreen")
+    recordEventSnapshot(
+      stage: "swipeable.didDismissScreen",
+      owner: swipeableInterstitialAd)
   }
 
   func swipeableInterstitialAdDidStartScreenHoldTimer(
@@ -1442,7 +1478,7 @@ extension AdMobPriceProbeViewController: PictureInPictureAdDelegate {
     _ pictureInPictureAd: PictureInPictureAd,
     error: Error
   ) {
-    logEvent("event.pip.failed description=\(error.localizedDescription)")
+    logEvent("event.pip.failed \(errorSummary(error))")
   }
 
   func pictureInPictureAdDidRecordImpression(_ pictureInPictureAd: PictureInPictureAd) {
@@ -1471,6 +1507,7 @@ extension AdMobPriceProbeViewController: PictureInPictureAdDelegate {
 
   func pictureInPictureAdDidDismissScreen(_ pictureInPictureAd: PictureInPictureAd) {
     logEvent("event.pip.didDismissScreen")
+    recordEventSnapshot(stage: "pip.didDismissScreen", owner: pictureInPictureAd)
   }
 }
 
@@ -1486,7 +1523,7 @@ extension AdMobPriceProbeViewController: SqueezebackAdDelegate {
   }
 
   func squeezebackAdDidFailToShow(_ squeezebackAd: SqueezebackAd, error: Error) {
-    logEvent("event.squeezeback.failed description=\(error.localizedDescription)")
+    logEvent("event.squeezeback.failed \(errorSummary(error))")
   }
 
   func squeezebackAdDidRecordImpression(_ squeezebackAd: SqueezebackAd) {
@@ -1512,5 +1549,6 @@ extension AdMobPriceProbeViewController: SqueezebackAdDelegate {
 
   func squeezebackAdDidDismissScreen(_ squeezebackAd: SqueezebackAd) {
     logEvent("event.squeezeback.didDismissScreen")
+    recordEventSnapshot(stage: "squeezeback.didDismissScreen", owner: squeezebackAd)
   }
 }
