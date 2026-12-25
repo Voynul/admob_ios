@@ -130,7 +130,8 @@ final class AdMobPriceProbeViewController: UIViewController {
     }
 
     if let rewardedAd = loadedRewardedAd {
-      rewardedAd.present(from: self) { [weak self] reward in
+      rewardedAd.present(from: self) { [weak self] in
+        let reward = rewardedAd.adReward
         self?.appendOutput(
           "\nReward received: \(reward.amount) \(reward.type)")
       }
@@ -298,7 +299,10 @@ private enum AdMobPriceReflection {
       }
 
       for (ivarName, ivar) in objectIvars(of: node.object) {
-        guard isObjectType(ivar), let value = object_getIvar(node.object, ivar) else {
+        guard
+          isObjectType(ivar),
+          let value = object_getIvar(node.object, ivar) as AnyObject?
+        else {
           continue
         }
         queue.append(
@@ -335,7 +339,7 @@ private enum AdMobPriceReflection {
   private static func objectIvar(named name: String, on object: NSObject) -> AnyObject? {
     for (ivarName, ivar) in objectIvars(of: object) where ivarName == name {
       guard isObjectType(ivar) else { return nil }
-      return object_getIvar(object, ivar)
+      return object_getIvar(object, ivar) as AnyObject?
     }
     return nil
   }
