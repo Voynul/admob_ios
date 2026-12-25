@@ -57,6 +57,7 @@ struct AdMobProbeMonitorCandidate {
 struct AdMobProbeScanReport {
   let rootClass: String
   let rootAddress: String
+  let rootIvarDescriptions: [String]
   let scannedNodes: Int
   let reachedDepth: Int
   let candidates: [AdMobProbePriceCandidate]
@@ -65,6 +66,7 @@ struct AdMobProbeScanReport {
   var lines: [String] {
     var output = [
       "probe.root class=\(rootClass) address=\(rootAddress)",
+      "probe.root.ivars \(rootIvarDescriptions.joined(separator: " | "))",
       "probe.scan nodes=\(scannedNodes) maxDepth=\(reachedDepth) "
         + "priceCandidates=\(candidates.count) monitors=\(monitors.count)",
     ]
@@ -128,6 +130,7 @@ enum AdMobPriceRuntimeProbe {
     var monitors: [AdMobProbeMonitorCandidate] = []
     var scannedNodes = 0
     var reachedDepth = 0
+    let rootIvarDescriptions = describeIvars(of: root)
 
     while index < queue.count && scannedNodes < maxNodes, let node = queue[safe: index] {
       index += 1
@@ -233,7 +236,7 @@ enum AdMobPriceRuntimeProbe {
         continue
       }
 
-      guard shouldTraverse(object) else { continue }
+      guard shouldTraverse(object, isRoot: node.depth == 0) else { continue }
       for child in objectIvarValues(of: object) {
         if shouldSkipIvarName(child.name) || shouldSkip(child.value) { continue }
         queue.append(
@@ -247,6 +250,7 @@ enum AdMobPriceRuntimeProbe {
     return AdMobProbeScanReport(
       rootClass: runtimeClassName(of: root),
       rootAddress: address(of: root),
+      rootIvarDescriptions: rootIvarDescriptions,
       scannedNodes: scannedNodes,
       reachedDepth: reachedDepth,
       candidates: candidates,
@@ -342,16 +346,20 @@ enum AdMobPriceRuntimeProbe {
       || object is NSLock
   }
 
-  private static func shouldTraverse(_ object: AnyObject) -> Bool {
+  private static func shouldTraverse(_ object: AnyObject, isRoot: Bool) -> Bool {
     if object is NSString || object is NSNumber || object is NSDecimalNumber
       || object is NSData || object is NSDate || object is NSURL || object is NSError
       || object is Bundle || object is NotificationCenter || object is NSLock
     {
       return false
     }
-    if object is UIView || object is UIViewController || object is UIApplication
-      || object is UIWindow || object is UIScreen
-    {
+    // GADBannerView 继承 UIView。作为根对象时必须允许展开其 GADBannerView ivar；
+    // 其子视图仍在 shouldSkip 中被排除，避免遍历整棵 UIKit 视图树。
+    if object is UIView {
+      return isRoot && runtimeClassName(of: object) == "GADBannerView"
+    }
+    if object is UIResponder || object is UIViewController || object is UIApplication
+      || object is UIWindow || object is UIScreen {
       return false
     }
     let className = runtimeClassName(of: object)
