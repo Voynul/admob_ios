@@ -50,6 +50,7 @@
 		ADPRELOAD23 /* PreloadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADPRELOAD24 /* PreloadView.swift */; };
 		ADPRELOAD25 /* PreloadView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ADPRELOAD26 /* PreloadView.xib */; };
 		ADPRELOAD31 /* AdPreloaderSnippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADPRELOAD32 /* AdPreloaderSnippets.swift */; };
+		PRICEPRB01 /* AdMobPriceProbeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = PRICEPRB02 /* AdMobPriceProbeViewController.swift */; };
 		EFC7124A2AD853D80014A2A1 /* SwipeableInterstitialViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC712492AD853D80014A2A1 /* SwipeableInterstitialViewController.swift */; };
 		EFC7124A2AD853D80014A2A2 /* SwipeableFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC712492AD853D80014A2A2 /* SwipeableFeedView.swift */; };
 		EFC7124A2AD853D80014A2A3 /* ContentSlideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC712492AD853D80014A2A3 /* ContentSlideView.swift */; };
@@ -107,6 +108,7 @@
 		ADPRELOAD24 /* PreloadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreloadView.swift; sourceTree = "<group>"; };
 		ADPRELOAD26 /* PreloadView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = PreloadView.xib; sourceTree = "<group>"; };
 		ADPRELOAD32 /* AdPreloaderSnippets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdPreloaderSnippets.swift; sourceTree = "<group>"; };
+		PRICEPRB02 /* AdMobPriceProbeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdMobPriceProbeViewController.swift; sourceTree = "<group>"; };
 		EFC712492AD853D80014A2A1 /* SwipeableInterstitialViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeableInterstitialViewController.swift; sourceTree = "<group>"; };
 		EFC712492AD853D80014A2A2 /* SwipeableFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeableFeedView.swift; sourceTree = "<group>"; };
 		EFC712492AD853D80014A2A3 /* ContentSlideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentSlideView.swift; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 				4AA7D6AD1C626F2D00DFD2EB /* AdMobBannerSizesViewController.swift */,
 				AE3068C921221F7E006D7843 /* AdMobNativeCustomMuteThisAdViewController.swift */,
 				ADPRELOAD22 /* AdMobAdPreloadingViewController.swift */,
+				PRICEPRB02 /* AdMobPriceProbeViewController.swift */,
 				ADPRELOAD24 /* PreloadView.swift */,
 				ADPRELOAD26 /* PreloadView.xib */,
 				AED11115203213DF00EA4BEE /* AdManagerCustomVideoControls */,
@@ -374,6 +377,7 @@
 				ADPRELOAD21 /* AdMobAdPreloadingViewController.swift in Sources */,
 				ADPRELOAD23 /* PreloadView.swift in Sources */,
 				ADPRELOAD31 /* AdPreloaderSnippets.swift in Sources */,
+				PRICEPRB01 /* AdMobPriceProbeViewController.swift in Sources */,
 				PIPADM01 /* PictureInPictureAdManager.swift in Sources */,
 				PIPDEV01 /* PictureInPictureViewController.swift in Sources */,
 				SQZADM01 /* SqueezebackAdManager.swift in Sources */,

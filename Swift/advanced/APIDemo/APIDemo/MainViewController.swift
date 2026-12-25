@@ -33,6 +33,7 @@ class MainViewController: UITableViewController {
       "AdManager - Multiple Ad Sizes", "AdManager - App Events", "AdManager - Fluid Ad Size",
       "AdManager - Custom Video Controls", "Collapsible Banner Ad", "Swipeable Interstitial Ad",
       "Picture-in-Picture Ad", "Squeezeback Ad",
+      "AdMob - Price Reflection Probe",
     ]
     identifiers = [
       "adDelegateSegue", "adTargetingSegue", "bannerSizesSegue", "customMuteSegue",
@@ -67,6 +68,11 @@ class MainViewController: UITableViewController {
 
   override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
     let row = indexPath.row
+    if row == identifiers.count {
+      navigationController?.pushViewController(
+        AdMobPriceProbeViewController(), animated: true)
+      return
+    }
     if row < identifiers.count {
       if identifiers[row] != "pictureInPictureSegue" {
         PictureInPictureAdManager.shared.destroyAd()
