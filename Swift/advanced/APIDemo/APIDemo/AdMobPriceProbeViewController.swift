@@ -14,7 +14,6 @@ final class AdMobPriceProbeViewController: UIViewController {
     case native
     case swipeableInterstitial
     case pictureInPicture
-    case squeezeback
     case preloadInterstitial
     case preloadRewarded
     case preloadAppOpen
@@ -35,7 +34,6 @@ final class AdMobPriceProbeViewController: UIViewController {
       case .native: return "ca-app-pub-3940256099942544/3986624511"
       case .swipeableInterstitial: return Constants.swipeableInterstitialAdUnitID
       case .pictureInPicture: return Constants.pictureInPictureAdUnitID
-      case .squeezeback: return Constants.squeezebackAdUnitID
       }
     }
 
@@ -80,7 +78,6 @@ final class AdMobPriceProbeViewController: UIViewController {
   private var nativeAdView: NativeAdView?
   private var swipeableAd: SwipeableInterstitialAd?
   private var pictureInPictureAd: PictureInPictureAd?
-  private var squeezebackAd: SqueezebackAd?
   private var swipeableCloseButton: UIButton?
 
   private var activePreloadFormat: ProbeFormat?
@@ -183,7 +180,6 @@ final class AdMobPriceProbeViewController: UIViewController {
     ])
     addButtonRow([
       makeLoadButton("PiP", #selector(loadPictureInPicture)),
-      makeLoadButton("Squeezeback", #selector(loadSqueezeback)),
     ])
 
     addSectionTitle("iOS 13.11.0 preloaders")
@@ -289,7 +285,7 @@ final class AdMobPriceProbeViewController: UIViewController {
     record(
       "session.preloaders=Interstitial,Rewarded,AppOpen,RewardedInterstitial "
         + "formats=Banner,BannerCollapsible,Interstitial,Rewarded,AppOpen,"
-        + "RewardedInterstitial,Native,Swipeable,PiP,Squeezeback")
+        + "RewardedInterstitial,Native,Swipeable,PiP")
     setStatus("就绪，所有日志写入 admob-probe.log")
   }
 
@@ -434,8 +430,6 @@ final class AdMobPriceProbeViewController: UIViewController {
     swipeableCloseButton = nil
     pictureInPictureAd?.hide()
     pictureInPictureAd = nil
-    squeezebackAd?.hide()
-    squeezebackAd = nil
 
     adContainer.subviews.forEach { $0.removeFromSuperview() }
   }
@@ -949,41 +943,6 @@ final class AdMobPriceProbeViewController: UIViewController {
       } catch {
         await MainActor.run {
           self?.finishLoadFailure(.pictureInPicture, error: error)
-        }
-      }
-    }
-  }
-
-  @objc private func loadSqueezeback() {
-    guard beginLoad(.squeezeback) else { return }
-    Task { [weak self] in
-      do {
-        let ad = try await SqueezebackAd.load(
-          with: Constants.squeezebackAdUnitID,
-          request: Request())
-        await MainActor.run {
-          guard let self, self.activeRequestFormat == .squeezeback else { return }
-          ad.delegate = self
-          self.squeezebackAd = ad
-          self.handleLoaded(
-            owner: ad,
-            format: .squeezeback,
-            source: "SqueezebackAd.load",
-            responseInfo: ad.responseInfo,
-            autoDisplay: false,
-            show: { [weak self, weak ad] in
-              guard let self, let ad else { return }
-              self.record("show.call format=squeezeback")
-              ad.show(with: SqueezebackAdOptions())
-            },
-            hide: { [weak self, weak ad] in
-              self?.record("hide.call format=squeezeback")
-              ad?.hide()
-            })
-        }
-      } catch {
-        await MainActor.run {
-          self?.finishLoadFailure(.squeezeback, error: error)
         }
       }
     }
@@ -1508,47 +1467,5 @@ extension AdMobPriceProbeViewController: PictureInPictureAdDelegate {
   func pictureInPictureAdDidDismissScreen(_ pictureInPictureAd: PictureInPictureAd) {
     logEvent("event.pip.didDismissScreen")
     recordEventSnapshot(stage: "pip.didDismissScreen", owner: pictureInPictureAd)
-  }
-}
-
-// MARK: - SqueezebackAdDelegate
-
-extension AdMobPriceProbeViewController: SqueezebackAdDelegate {
-  func squeezebackAdDidShow(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.show")
-  }
-
-  func squeezebackAdDidHide(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.hide")
-  }
-
-  func squeezebackAdDidFailToShow(_ squeezebackAd: SqueezebackAd, error: Error) {
-    logEvent("event.squeezeback.failed \(errorSummary(error))")
-  }
-
-  func squeezebackAdDidRecordImpression(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.impression")
-    recordEventSnapshot(stage: "squeezeback.impression", owner: squeezebackAd)
-  }
-
-  func squeezebackAd(_ squeezebackAd: SqueezebackAd, didRecordPaidEventWith value: AdValue) {
-    logOfficialPaidValue(stage: "squeezeback.paid", owner: squeezebackAd, value: value)
-  }
-
-  func squeezebackAdDidRecordClick(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.click")
-  }
-
-  func squeezebackAdWillPresentScreen(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.willPresentScreen")
-  }
-
-  func squeezebackAdWillDismissScreen(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.willDismissScreen")
-  }
-
-  func squeezebackAdDidDismissScreen(_ squeezebackAd: SqueezebackAd) {
-    logEvent("event.squeezeback.didDismissScreen")
-    recordEventSnapshot(stage: "squeezeback.didDismissScreen", owner: squeezebackAd)
   }
 }
