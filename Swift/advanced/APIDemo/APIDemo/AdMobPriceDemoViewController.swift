@@ -1,14 +1,15 @@
 import GoogleMobileAds
 import UIKit
 
-/// 演示在插屏广告加载完成时读取 AdMob 内部填充价。
+/// 演示在广告加载完成时读取 AdMob 内部填充价。
 ///
 /// 正式接入只需要在 `InterstitialAd.load` 返回广告后调用：
 ///
 /// ```
-/// AdMobPriceReader.read(fromInterstitialAd: ad)
+/// AdMobPriceReader.read(from: ad)
 /// ```
 ///
+/// BannerView、NativeAd 或 Preloader 返回的广告对象也使用同一个入口。
 /// 该读取发生在展示广告之前，不依赖 Frida 或其他动态 Hook。
 final class AdMobPriceDemoViewController: UIViewController {
   private let interstitialAdUnitID = "ca-app-pub-3940256099942544/4411468910"
@@ -87,7 +88,12 @@ final class AdMobPriceDemoViewController: UIViewController {
     loadButton.isEnabled = true
     presentButton.isEnabled = true
 
-    switch AdMobPriceReader.read(fromInterstitialAd: ad) {
+    readPrice(from: ad)
+  }
+
+  /// 所有 AdMob 广告类型共用这一个调用方式。
+  private func readPrice(from ad: AnyObject) {
+    switch AdMobPriceReader.read(from: ad) {
     case .success(let price):
       let message =
         "[onAdLoaded] value=\(price.value), currency=\(price.currencyCode), "

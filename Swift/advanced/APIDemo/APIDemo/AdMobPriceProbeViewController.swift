@@ -123,7 +123,7 @@ final class AdMobPriceProbeViewController: UIViewController {
     intro.font = .systemFont(ofSize: 13)
     intro.text =
       "临时验证页。日志同时写入 NSLog 和 Documents/admob-probe.log。"
-      + " iOS 13.13.0 没有 NativeAdPreloader。"
+      + " iOS 13.11.0 没有 NativeAdPreloader。"
     contentStack.addArrangedSubview(intro)
 
     let mutationRow = UIStackView()
@@ -186,7 +186,7 @@ final class AdMobPriceProbeViewController: UIViewController {
       makeLoadButton("Squeezeback", #selector(loadSqueezeback)),
     ])
 
-    addSectionTitle("iOS 13.13.0 preloaders")
+    addSectionTitle("iOS 13.11.0 preloaders")
     addButtonRow([
       makeLoadButton("Preload Interstitial", #selector(preloadInterstitial)),
       makeLoadButton("Preload Rewarded", #selector(preloadRewarded)),
@@ -201,7 +201,7 @@ final class AdMobPriceProbeViewController: UIViewController {
     note.font = .systemFont(ofSize: 12)
     note.textColor = .secondaryLabel
     note.text =
-      "Native preload: unsupported in iOS SDK 13.13.0. "
+      "Native preload: unsupported in iOS SDK 13.11.0. "
       + "Native 仅使用 AdLoader 常规加载入口。"
     contentStack.addArrangedSubview(note)
 
@@ -285,7 +285,7 @@ final class AdMobPriceProbeViewController: UIViewController {
     record("session.logFile=\(logger.fileURL.path)")
     record(
       "session.nativePreload.supported=false "
-        + "reason=iOS_GoogleMobileAds_13.13.0_has_no_NativeAdPreloader")
+        + "reason=iOS_GoogleMobileAds_13.11.0_has_no_NativeAdPreloader")
     record(
       "session.preloaders=Interstitial,Rewarded,AppOpen,RewardedInterstitial "
         + "formats=Banner,BannerCollapsible,Interstitial,Rewarded,AppOpen,"
